@@ -1,6 +1,6 @@
 {
   "name": "perch-todo",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "PerchTodo - PixelPerch 风格桌面悬浮待办与番茄钟工具",
   "main": "./out/main/index.js",
   "author": "PerchTodo",

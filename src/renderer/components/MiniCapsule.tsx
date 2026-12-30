@@ -1,9 +1,10 @@
 import React, { useRef } from 'react'
 import clsx from 'clsx'
-import { Bell, Check, Clock, GripVertical, Pause, Play, Sparkles, Timer, X } from 'lucide-react'
-import { formatDueBadge, getCapsuleIdleSummary } from '@shared/domain'
+import { GripVertical, Pause, Play, Timer } from 'lucide-react'
+import { getCapsuleIdleSummary } from '@shared/domain'
 import type { ReminderAlertPayload, TodoItem } from '@shared/types'
 import { formatTimerClock, type PomodoroController } from '../hooks/usePomodoro'
+import { NotificationPill } from './NotificationPill'
 
 interface MiniCapsuleProps {
   todos: TodoItem[]
@@ -17,6 +18,8 @@ interface MiniCapsuleProps {
   onReminderComplete: (todoId: string) => void
   onReminderSnooze: (todoId: string, minutes: number) => void
   onReminderDismiss: (todoId: string, reminderKey: string) => void
+  onReminderOpen: (todoId: string) => void
+  onPomodoroOpen: () => void
 }
 
 export const MiniCapsule: React.FC<MiniCapsuleProps> = ({
@@ -30,7 +33,9 @@ export const MiniCapsule: React.FC<MiniCapsuleProps> = ({
   onDragStateChange,
   onReminderComplete,
   onReminderSnooze,
-  onReminderDismiss
+  onReminderDismiss,
+  onReminderOpen,
+  onPomodoroOpen
 }) => {
   const dragMovedRef = useRef(false)
   const startClientXRef = useRef(0)
@@ -91,152 +96,20 @@ export const MiniCapsule: React.FC<MiniCapsuleProps> = ({
     window.addEventListener('pointerup', onUp)
   }
 
-  // 1. 到期提醒呼吸高亮卡片（不抢焦点）
-  if (activeReminder) {
-    const dueText = formatDueBadge(activeReminder.dueDate, activeReminder.dueTime, now)
+  // 1 & 2. 待办提醒 / 番茄到点：PixelPerch 风格灵动岛大胶囊（悬停展开操作行，不误触弹出主面板）
+  if (activeReminder || pomodoro.status === 'awaitingAction') {
     return (
-      <div
-        data-interactive-surface="true"
-        className="perch-surface animate-perch-alert animate-perch-panel mt-2 w-[404px] rounded-[18px] px-3.5 py-2.5"
-      >
-        <div className="flex items-start gap-2.5">
-          <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-500/15 text-warn">
-            <Bell className="h-3.5 w-3.5" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-medium tracking-wide text-accent-text">
-                待办提醒 · {activeReminder.reminderLabel || '已到期'}
-              </span>
-              {dueText && <span className="text-[11px] text-ink/48">截止 {dueText}</span>}
-            </div>
-            <p className="mt-0.5 truncate text-[13.5px] font-medium text-ink">
-              {activeReminder.title}
-            </p>
-            <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => onReminderComplete(activeReminder.todoId)}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-accent px-2.5 py-1 text-[11.5px] font-medium text-accent-fg transition hover:brightness-110"
-              >
-                <Check className="h-3 w-3 stroke-[2.4]" />
-                完成
-              </button>
-              <button
-                type="button"
-                onClick={() => onReminderSnooze(activeReminder.todoId, 15)}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-ink/8 px-2 py-1 text-[11.5px] text-ink/85 transition hover:bg-ink/14"
-              >
-                <Clock className="h-3 w-3 text-ink/60" />
-                延后15分
-              </button>
-              <button
-                type="button"
-                onClick={() => onReminderSnooze(activeReminder.todoId, 60)}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-ink/8 px-2 py-1 text-[11.5px] text-ink/85 transition hover:bg-ink/14"
-              >
-                延后1小时
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  onReminderDismiss(activeReminder.todoId, activeReminder.reminderKey)
-                }
-                className="ml-auto inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-[11.5px] text-ink/55 transition hover:bg-ink/8 hover:text-ink"
-              >
-                知道了
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
-  // 2. 番茄钟到点手动流转确认卡（不抢焦点）
-  if (pomodoro.status === 'awaitingAction') {
-    const isWorkDone = pomodoro.awaitingKind === 'work-done'
-    return (
-      <div
-        data-interactive-surface="true"
-        className="perch-surface animate-perch-alert animate-perch-panel mt-2 w-[404px] rounded-[18px] px-3.5 py-2.5"
-      >
-        <div className="flex items-start gap-2.5">
-          <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent/18 text-accent-text">
-            <Sparkles className="h-3.5 w-3.5" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center justify-between">
-              <span className="text-[11.5px] font-medium text-accent-text">
-                {isWorkDone
-                  ? pomodoro.isExtensionBlock
-                    ? '顺延专注完成'
-                    : '番茄专注完成 · +1 🍅'
-                  : '休息时间结束'}
-              </span>
-              <button
-                type="button"
-                onClick={pomodoro.dismissToIdle}
-                className="cursor-pointer rounded-md p-0.5 text-ink/40 transition hover:bg-ink/10 hover:text-ink"
-                title="返回空闲"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </div>
-            <p className="mt-0.5 truncate text-[13px] font-medium text-ink">
-              {isWorkDone ? pomodoro.boundTaskTitle : '准备好开始下一轮专注了吗？'}
-            </p>
-            <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              {isWorkDone ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      pomodoro.startBreak(pomodoro.recommendLongBreak ? 'longBreak' : 'shortBreak')
-                    }
-                    className="cursor-pointer rounded-lg bg-accent px-2.5 py-1 text-[11.5px] font-medium text-accent-fg transition hover:brightness-110"
-                  >
-                    {pomodoro.recommendLongBreak ? '开始长休' : '开始短休'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => pomodoro.extendWorkMinutes(5)}
-                    className="cursor-pointer rounded-lg bg-ink/8 px-2.5 py-1 text-[11.5px] text-ink/85 transition hover:bg-ink/14"
-                  >
-                    顺延5分钟
-                  </button>
-                  {pomodoro.boundTaskId && (
-                    <button
-                      type="button"
-                      onClick={() => void pomodoro.completeBoundTaskFromAlert()}
-                      className="cursor-pointer rounded-lg bg-success/18 px-2.5 py-1 text-[11.5px] text-success transition hover:bg-success/28"
-                    >
-                      完成任务
-                    </button>
-                  )}
-                </>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => void pomodoro.startWork()}
-                    className="cursor-pointer rounded-lg bg-accent px-2.5 py-1 text-[11.5px] font-medium text-accent-fg transition hover:brightness-110"
-                  >
-                    开启下一轮专注
-                  </button>
-                  <button
-                    type="button"
-                    onClick={pomodoro.dismissToIdle}
-                    className="cursor-pointer rounded-lg bg-ink/8 px-2.5 py-1 text-[11.5px] text-ink/75 transition hover:bg-ink/14"
-                  >
-                    稍后再说
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
+      <NotificationPill
+        mode="island"
+        now={now}
+        activeReminder={activeReminder}
+        pomodoro={pomodoro}
+        onReminderComplete={onReminderComplete}
+        onReminderSnooze={onReminderSnooze}
+        onReminderDismiss={onReminderDismiss}
+        onReminderOpen={onReminderOpen}
+        onPomodoroOpen={onPomodoroOpen}
+      />
     )
   }
 

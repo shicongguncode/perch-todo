@@ -14,7 +14,9 @@ import {
   type FocusSessionRecord,
   type FocusStatsSummary,
   type OpenTriggerMode,
+  type PomodoroAlarmMode,
   type Priority,
+  type SoundVolumeLevel,
   type TodoItem
 } from './types'
 
@@ -781,6 +783,23 @@ export function clampPomodoroMinutes(
 ): number {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < min) return fallback
   return Math.min(max, Math.round(value))
+}
+
+/**
+ * 规范化番茄钟到点响铃模式
+ */
+export function normalizePomodoroAlarmMode(value: unknown): PomodoroAlarmMode {
+  return value === 'alarm' ? 'alarm' : 'once'
+}
+
+/**
+ * 规范化提示音量档位
+ */
+export function normalizeSoundVolume(value: unknown): SoundVolumeLevel {
+  if (value === 'low' || value === 'medium' || value === 'high') {
+    return value
+  }
+  return 'medium'
 }
 
 export interface AutoHideGuardState {

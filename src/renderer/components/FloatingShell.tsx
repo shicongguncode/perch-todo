@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Bell, Check, Clock } from 'lucide-react'
 import {
+  isTodoInTodayFocus,
   isTodoOverdue,
   shouldScheduleAutoHideOnLeave,
   type AutoHideGuardState
@@ -21,6 +21,7 @@ import { usePomodoro } from '../hooks/usePomodoro'
 import { playDueReminderChime } from '../utils/sound'
 import { ArchiveView } from './ArchiveView'
 import { MiniCapsule } from './MiniCapsule'
+import { NotificationPill } from './NotificationPill'
 import { PomodoroView } from './PomodoroView'
 import { QuickAddBar } from './QuickAddBar'
 import { SettingsView } from './SettingsView'
@@ -216,7 +217,7 @@ export const FloatingShell: React.FC = () => {
         return [payload, ...prev]
       })
       if (settingsRef.current.soundEnabled) {
-        playDueReminderChime()
+        playDueReminderChime(settingsRef.current.soundVolume)
       }
     })
 
@@ -426,6 +427,36 @@ export const FloatingShell: React.FC = () => {
     },
     [removeReminderFromQueue]
   )
+
+  const handleOpenReminderTodo = useCallback(
+    (todoId: string) => {
+      clearHoverTimers()
+      const targetTodo = store.todos.find((t) => t.id === todoId)
+      const nextTab: NavTab =
+        targetTodo && isTodoInTodayFocus(targetTodo, now) ? 'today' : 'all'
+      setActiveTab(nextTab)
+      pointerEnteredPanelRef.current = true
+      isPointerOverSurfaceRef.current = true
+      expandedRef.current = true
+      setIgnoreMouse(false)
+      window.perchApi.focusWindow()
+      setExpanded(true)
+      setHighlightedTodoId(todoId)
+      window.setTimeout(() => setHighlightedTodoId(null), 4000)
+    },
+    [clearHoverTimers, store.todos, now, setIgnoreMouse]
+  )
+
+  const handleOpenPomodoroTab = useCallback(() => {
+    clearHoverTimers()
+    setActiveTab('pomodoro')
+    pointerEnteredPanelRef.current = true
+    isPointerOverSurfaceRef.current = true
+    expandedRef.current = true
+    setIgnoreMouse(false)
+    window.perchApi.focusWindow()
+    setExpanded(true)
+  }, [clearHoverTimers, setIgnoreMouse])
 
   const handleCreateTodo = useCallback(async (input: CreateTodoInput) => {
     await window.perchApi.createTodo(input)
@@ -662,6 +693,8 @@ export const FloatingShell: React.FC = () => {
           onReminderComplete={(id) => void handleReminderComplete(id)}
           onReminderSnooze={(id, mins) => void handleReminderSnooze(id, mins)}
           onReminderDismiss={(id, key) => void handleReminderDismiss(id, key)}
+          onReminderOpen={handleOpenReminderTodo}
+          onPomodoroOpen={handleOpenPomodoroTab}
         />
       ) : (
         <div
@@ -682,51 +715,19 @@ export const FloatingShell: React.FC = () => {
             onDragStateChange={handleDragStateChange}
           />
 
-          {/* 展开态下若命中到期提醒，在顶部插入不打断布局的紧凑提醒横幅 */}
-          {activeReminder && (
-            <div className="animate-perch-alert mx-3.5 mb-2 flex flex-col gap-1.5 rounded-xl border border-amber-400/40 bg-amber-500/[0.1] px-3 py-2">
-              <div className="flex items-center gap-2">
-                <Bell className="h-3.5 w-3.5 shrink-0 text-warn" />
-                <span className="min-w-0 flex-1 truncate text-[12.5px] font-medium text-ink">
-                  {activeReminder.reminderLabel ? `${activeReminder.reminderLabel}：` : '到期提醒：'}
-                  {activeReminder.title}
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => void handleReminderComplete(activeReminder.todoId)}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-accent px-2 py-0.5 text-[11px] font-medium text-accent-fg hover:brightness-110"
-                >
-                  <Check className="h-3 w-3 stroke-[2.5]" />
-                  完成
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleReminderSnooze(activeReminder.todoId, 15)}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-ink/10 px-2 py-0.5 text-[11px] text-ink/85 hover:bg-ink/16"
-                >
-                  <Clock className="h-3 w-3" />
-                  延后15分
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleReminderSnooze(activeReminder.todoId, 60)}
-                  className="cursor-pointer rounded-md bg-ink/10 px-2 py-0.5 text-[11px] text-ink/85 hover:bg-ink/16"
-                >
-                  延后1小时
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    void handleReminderDismiss(activeReminder.todoId, activeReminder.reminderKey)
-                  }
-                  className="ml-auto cursor-pointer rounded-md px-1.5 py-0.5 text-[11px] text-ink/55 hover:text-ink"
-                >
-                  知道了
-                </button>
-              </div>
-            </div>
+          {/* 展开态下统一展示同款圆润通知胶囊（待办提醒，或在非番茄标签页的番茄到点提醒） */}
+          {(activeReminder || (pomodoro.status === 'awaitingAction' && activeTab !== 'pomodoro')) && (
+            <NotificationPill
+              mode="inline"
+              now={now}
+              activeReminder={activeReminder}
+              pomodoro={pomodoro}
+              onReminderComplete={(id) => void handleReminderComplete(id)}
+              onReminderSnooze={(id, mins) => void handleReminderSnooze(id, mins)}
+              onReminderDismiss={(id, key) => void handleReminderDismiss(id, key)}
+              onReminderOpen={handleOpenReminderTodo}
+              onPomodoroOpen={handleOpenPomodoroTab}
+            />
           )}
 
           {/* 今日聚焦 & 全部待办视图共用胶囊快录框 */}

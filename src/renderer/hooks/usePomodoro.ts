@@ -1,6 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { AppSettings, RecordFocusSessionInput, TodoItem } from '@shared/types'
-import { playBreakCompleteChime, playPomodoroCompleteChime } from '../utils/sound'
+import {
+  POMODORO_ALARM_MAX_DURATION_MS,
+  POMODORO_ALARM_REPEAT_INTERVAL_MS,
+  type AppSettings,
+  type RecordFocusSessionInput,
+  type TodoItem
+} from '@shared/types'
+import {
+  playBreakCompleteChime,
+  playMeditationAlarmChime,
+  playPomodoroCompleteChime
+} from '../utils/sound'
 
 export type PomodoroPhase = 'work' | 'shortBreak' | 'longBreak'
 export type PomodoroStatus = 'idle' | 'running' | 'paused' | 'awaitingAction'
@@ -19,6 +29,7 @@ export interface PomodoroController {
   completedRoundsInCycle: number
   recommendLongBreak: boolean
   isExtensionBlock: boolean
+  isAlarmRinging: boolean
   bindTask: (taskId: string | null) => void
   startWork: (taskId?: string | null) => Promise<void>
   togglePause: () => void
@@ -27,6 +38,7 @@ export interface PomodoroController {
   startBreak: (kind: 'shortBreak' | 'longBreak') => void
   extendWorkMinutes: (minutes?: number) => void
   completeBoundTaskFromAlert: () => Promise<void>
+  silenceAlarm: () => void
   dismissToIdle: () => void
 }
 
@@ -70,6 +82,7 @@ export function usePomodoro({
   const [elapsedWorkSeconds, setElapsedWorkSeconds] = useState<number>(0)
   const [completedRoundsInCycle, setCompletedRoundsInCycle] = useState<number>(0)
   const [isExtensionBlock, setIsExtensionBlock] = useState<boolean>(false)
+  const [isAlarmRinging, setIsAlarmRinging] = useState<boolean>(false)
 
   // 时间戳驱动防漂移 refs
   const sessionStartedIsoRef = useRef<string | null>(null)
@@ -77,6 +90,76 @@ export function usePomodoro({
   const accumulatedElapsedRef = useRef<number>(0)
   const targetEndMsRef = useRef<number | null>(null)
   const settledCurrentRoundRef = useRef<boolean>(false)
+
+  // 持续闹钟循环控制 refs
+  const alarmIntervalRef = useRef<number | null>(null)
+  const alarmTimeoutRef = useRef<number | null>(null)
+  const soundSettingsRef = useRef({
+    soundEnabled: settings.soundEnabled,
+    pomodoroAlarmMode: settings.pomodoroAlarmMode,
+    soundVolume: settings.soundVolume
+  })
+  soundSettingsRef.current = {
+    soundEnabled: settings.soundEnabled,
+    pomodoroAlarmMode: settings.pomodoroAlarmMode,
+    soundVolume: settings.soundVolume
+  }
+
+  const stopAlarmLoop = useCallback(() => {
+    if (alarmIntervalRef.current !== null) {
+      window.clearInterval(alarmIntervalRef.current)
+      alarmIntervalRef.current = null
+    }
+    if (alarmTimeoutRef.current !== null) {
+      window.clearTimeout(alarmTimeoutRef.current)
+      alarmTimeoutRef.current = null
+    }
+    setIsAlarmRinging(false)
+  }, [])
+
+  const triggerCompletionSound = useCallback(
+    (kind: 'work-done' | 'break-done') => {
+      stopAlarmLoop()
+      const { soundEnabled, pomodoroAlarmMode, soundVolume } = soundSettingsRef.current
+      if (!soundEnabled) return
+
+      if (pomodoroAlarmMode === 'alarm') {
+        playMeditationAlarmChime(kind, soundVolume)
+        setIsAlarmRinging(true)
+
+        alarmIntervalRef.current = window.setInterval(() => {
+          const latest = soundSettingsRef.current
+          if (!latest.soundEnabled || latest.pomodoroAlarmMode !== 'alarm') {
+            stopAlarmLoop()
+            return
+          }
+          playMeditationAlarmChime(kind, latest.soundVolume)
+        }, POMODORO_ALARM_REPEAT_INTERVAL_MS)
+
+        alarmTimeoutRef.current = window.setTimeout(() => {
+          stopAlarmLoop()
+        }, POMODORO_ALARM_MAX_DURATION_MS)
+      } else if (kind === 'work-done') {
+        playPomodoroCompleteChime(soundVolume)
+      } else {
+        playBreakCompleteChime(soundVolume)
+      }
+    },
+    [stopAlarmLoop]
+  )
+
+  // 状态离开等待确认、关闭提示音或切回单次模式时立即静音
+  useEffect(() => {
+    if (
+      status !== 'awaitingAction' ||
+      !settings.soundEnabled ||
+      settings.pomodoroAlarmMode !== 'alarm'
+    ) {
+      stopAlarmLoop()
+    }
+  }, [status, settings.soundEnabled, settings.pomodoroAlarmMode, stopAlarmLoop])
+
+  useEffect(() => () => stopAlarmLoop(), [stopAlarmLoop])
 
   const boundTask = useMemo(
     () => (boundTaskId ? todos.find((t) => t.id === boundTaskId) ?? null : null),
@@ -169,9 +252,7 @@ export function usePomodoro({
           if (!isExtensionBlock) {
             setCompletedRoundsInCycle((prev) => prev + 1)
           }
-          if (settings.soundEnabled) {
-            playPomodoroCompleteChime()
-          }
+          triggerCompletionSound('work-done')
           window.perchApi.notifyPomodoroEvent(
             'PerchTodo · 专注时间到',
             `已完成「${boundTaskTitle}」，请选择休息、顺延或完成任务`
@@ -179,9 +260,7 @@ export function usePomodoro({
           void settleCurrentWorkIfNeeded(true, finalElapsed)
         } else {
           setAwaitingKind('break-done')
-          if (settings.soundEnabled) {
-            playBreakCompleteChime()
-          }
+          triggerCompletionSound('break-done')
           window.perchApi.notifyPomodoroEvent(
             'PerchTodo · 休息结束',
             '准备好开启下一轮番茄专注了吗？'
@@ -198,7 +277,7 @@ export function usePomodoro({
     phase,
     totalPhaseSeconds,
     isExtensionBlock,
-    settings.soundEnabled,
+    triggerCompletionSound,
     boundTaskTitle,
     settleCurrentWorkIfNeeded
   ])
@@ -218,6 +297,7 @@ export function usePomodoro({
 
   const startWork = useCallback(
     async (taskIdArg?: string | null) => {
+      stopAlarmLoop()
       // 如果当前正在进行另一轮工作，先结算已满 60 秒的专注时长
       if (phase === 'work' && (status === 'running' || status === 'paused')) {
         await settleCurrentWorkIfNeeded(false)
@@ -248,7 +328,15 @@ export function usePomodoro({
       setElapsedWorkSeconds(0)
       setStatus('running')
     },
-    [phase, status, settleCurrentWorkIfNeeded, boundTaskId, todos, settings.pomodoroWorkMinutes]
+    [
+      stopAlarmLoop,
+      phase,
+      status,
+      settleCurrentWorkIfNeeded,
+      boundTaskId,
+      todos,
+      settings.pomodoroWorkMinutes
+    ]
   )
 
   const togglePause = useCallback(() => {
@@ -274,6 +362,7 @@ export function usePomodoro({
   }, [status, remainingSeconds])
 
   const resetToIdleWork = useCallback(() => {
+    stopAlarmLoop()
     targetEndMsRef.current = null
     segmentStartedMsRef.current = null
     accumulatedElapsedRef.current = 0
@@ -287,7 +376,7 @@ export function usePomodoro({
     setTotalPhaseSeconds(workSec)
     setRemainingSeconds(workSec)
     setElapsedWorkSeconds(0)
-  }, [settings.pomodoroWorkMinutes])
+  }, [stopAlarmLoop, settings.pomodoroWorkMinutes])
 
   const stopEarly = useCallback(async () => {
     if (phase === 'work' && (status === 'running' || status === 'paused')) {
@@ -323,6 +412,7 @@ export function usePomodoro({
 
   const startBreak = useCallback(
     (kind: 'shortBreak' | 'longBreak') => {
+      stopAlarmLoop()
       const mins =
         kind === 'longBreak'
           ? settings.pomodoroLongBreakMinutes
@@ -345,26 +435,30 @@ export function usePomodoro({
       setRemainingSeconds(durationSec)
       setStatus('running')
     },
-    [settings.pomodoroLongBreakMinutes, settings.pomodoroShortBreakMinutes]
+    [stopAlarmLoop, settings.pomodoroLongBreakMinutes, settings.pomodoroShortBreakMinutes]
   )
 
-  const extendWorkMinutes = useCallback((minutes = 5) => {
-    const durationSec = Math.max(1, minutes) * 60
-    const nowMs = Date.now()
-    sessionStartedIsoRef.current = new Date(nowMs).toISOString()
-    segmentStartedMsRef.current = nowMs
-    accumulatedElapsedRef.current = 0
-    targetEndMsRef.current = nowMs + durationSec * 1000
-    settledCurrentRoundRef.current = false
+  const extendWorkMinutes = useCallback(
+    (minutes = 5) => {
+      stopAlarmLoop()
+      const durationSec = Math.max(1, minutes) * 60
+      const nowMs = Date.now()
+      sessionStartedIsoRef.current = new Date(nowMs).toISOString()
+      segmentStartedMsRef.current = nowMs
+      accumulatedElapsedRef.current = 0
+      targetEndMsRef.current = nowMs + durationSec * 1000
+      settledCurrentRoundRef.current = false
 
-    setIsExtensionBlock(true)
-    setPhase('work')
-    setAwaitingKind(null)
-    setTotalPhaseSeconds(durationSec)
-    setRemainingSeconds(durationSec)
-    setElapsedWorkSeconds(0)
-    setStatus('running')
-  }, [])
+      setIsExtensionBlock(true)
+      setPhase('work')
+      setAwaitingKind(null)
+      setTotalPhaseSeconds(durationSec)
+      setRemainingSeconds(durationSec)
+      setElapsedWorkSeconds(0)
+      setStatus('running')
+    },
+    [stopAlarmLoop]
+  )
 
   const completeBoundTaskFromAlert = useCallback(async () => {
     if (boundTaskId) {
@@ -398,6 +492,7 @@ export function usePomodoro({
     completedRoundsInCycle,
     recommendLongBreak,
     isExtensionBlock,
+    isAlarmRinging,
     bindTask,
     startWork,
     togglePause,
@@ -406,6 +501,7 @@ export function usePomodoro({
     startBreak,
     extendWorkMinutes,
     completeBoundTaskFromAlert,
+    silenceAlarm: stopAlarmLoop,
     dismissToIdle: resetToIdleWork
   }
 }

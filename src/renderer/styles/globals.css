@@ -407,6 +407,52 @@ body,
   animation: perch-panel-enter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* PixelPerch 灵动岛通知胶囊弹性展开（从顶部 30px 胶囊向四周平滑膨胀至 56px） */
+@keyframes perch-island-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.84, 0.58);
+  }
+  68% {
+    opacity: 1;
+    transform: translateY(0) scale(1.015, 1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+.animate-perch-island {
+  transform-origin: top center;
+  animation: perch-island-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 冥想/闹钟持续响铃时的轻柔铃铛摆动 */
+@keyframes perch-bell-sway {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  20% {
+    transform: rotate(-8deg);
+  }
+  40% {
+    transform: rotate(8deg);
+  }
+  60% {
+    transform: rotate(-4deg);
+  }
+  80% {
+    transform: rotate(4deg);
+  }
+}
+
+.animate-perch-bell {
+  transform-origin: 50% 18%;
+  animation: perch-bell-sway 1.6s ease-in-out infinite;
+}
+
 /* 提醒呼吸边框 */
 @keyframes perch-breathe-alert {
   0%,

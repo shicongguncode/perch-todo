@@ -1,5 +1,7 @@
 export type Priority = 'high' | 'medium' | 'normal'
 export type OpenTriggerMode = 'hover' | 'click'
+export type PomodoroAlarmMode = 'once' | 'alarm'
+export type SoundVolumeLevel = 'low' | 'medium' | 'high'
 export type ThemeId =
   | 'wallpaper'
   | 'glass'
@@ -142,6 +144,8 @@ export const POMODORO_SHORT_BREAK_MIN_MINUTES = 1
 export const POMODORO_SHORT_BREAK_MAX_MINUTES = 60
 export const POMODORO_LONG_BREAK_MIN_MINUTES = 1
 export const POMODORO_LONG_BREAK_MAX_MINUTES = 90
+export const POMODORO_ALARM_REPEAT_INTERVAL_MS = 3200
+export const POMODORO_ALARM_MAX_DURATION_MS = 60_000
 
 export interface ReminderOffsetPreset {
   minutes: number
@@ -227,6 +231,8 @@ export interface AppSettings {
   defaultReminderOffsets: number[] // 新建带截止日期任务的默认提醒提前量，默认 [15]
   reminderAdvanceMinutes: number // 旧版兼容字段（仅作迁移回退）
   soundEnabled: boolean // 默认 true
+  pomodoroAlarmMode: PomodoroAlarmMode // 'once' 轻柔单次 | 'alarm' 持续循环闹钟（适合闭眼冥想/离桌），默认 'once'
+  soundVolume: SoundVolumeLevel // 'low' | 'medium' | 'high'，默认 'medium'
   systemNotificationEnabled: boolean // 默认 true
 }
 
@@ -347,6 +353,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   defaultReminderOffsets: [15],
   reminderAdvanceMinutes: 15,
   soundEnabled: true,
+  pomodoroAlarmMode: 'once',
+  soundVolume: 'medium',
   systemNotificationEnabled: true
 }
 

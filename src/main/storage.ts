@@ -11,7 +11,9 @@ import {
   collectPastReminderKeys,
   normalizeCustomReminders,
   normalizeOpenTriggerMode,
+  normalizePomodoroAlarmMode,
   normalizeReminderOffsets,
+  normalizeSoundVolume,
   settleFocusSession
 } from '../shared/domain'
 import { normalizeThemeId } from '../shared/theme'
@@ -112,6 +114,8 @@ function sanitizeSettings(raw: unknown): AppSettings {
         : DEFAULT_SETTINGS.reminderAdvanceMinutes,
     soundEnabled:
       typeof obj.soundEnabled === 'boolean' ? obj.soundEnabled : DEFAULT_SETTINGS.soundEnabled,
+    pomodoroAlarmMode: normalizePomodoroAlarmMode(obj.pomodoroAlarmMode),
+    soundVolume: normalizeSoundVolume(obj.soundVolume),
     systemNotificationEnabled:
       typeof obj.systemNotificationEnabled === 'boolean'
         ? obj.systemNotificationEnabled

@@ -20,6 +20,8 @@ import {
   isTodoOverdue,
   normalizeMinutesInput,
   normalizeOpenTriggerMode,
+  normalizePomodoroAlarmMode,
+  normalizeSoundVolume,
   normalizeTimeInput,
   resolveDateForSelectedTime,
   settleFocusSession,
@@ -579,5 +581,18 @@ describe('pomodoro custom duration helpers', () => {
     expect(computeEffectiveCardAlpha(0.85, false)).toBeCloseTo(0.546, 3)
     expect(computeEffectiveCardAlpha(0.85, true)).toBeCloseTo(0.754, 3)
     expect(computeEffectiveCardAlpha(0.3, false)).toBeLessThan(0.3)
+  })
+
+  it('normalizes pomodoro alarm mode and sound volume safely', () => {
+    expect(normalizePomodoroAlarmMode('alarm')).toBe('alarm')
+    expect(normalizePomodoroAlarmMode('once')).toBe('once')
+    expect(normalizePomodoroAlarmMode('invalid')).toBe('once')
+    expect(normalizePomodoroAlarmMode(undefined)).toBe('once')
+
+    expect(normalizeSoundVolume('low')).toBe('low')
+    expect(normalizeSoundVolume('medium')).toBe('medium')
+    expect(normalizeSoundVolume('high')).toBe('high')
+    expect(normalizeSoundVolume('loud')).toBe('medium')
+    expect(normalizeSoundVolume(null)).toBe('medium')
   })
 })

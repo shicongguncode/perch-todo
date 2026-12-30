@@ -1,6 +1,16 @@
 import React, { useMemo } from 'react'
 import clsx from 'clsx'
-import { CheckCircle2, Coffee, Pause, Play, RotateCcw, Sparkles, Square } from 'lucide-react'
+import {
+  BellRing,
+  CheckCircle2,
+  Coffee,
+  Pause,
+  Play,
+  RotateCcw,
+  Sparkles,
+  Square,
+  VolumeX
+} from 'lucide-react'
 import { computeFocusStats, formatDurationShort } from '@shared/domain'
 import type { AppSettings, FocusSessionRecord, TodoItem } from '@shared/types'
 import { formatTimerClock, type PomodoroController } from '../hooks/usePomodoro'
@@ -124,13 +134,32 @@ export const PomodoroView: React.FC<PomodoroViewProps> = ({
         {/* 到点手动流转确认卡 vs 常规控制按钮组 */}
         {pomodoro.status === 'awaitingAction' ? (
           <div className="perch-card mt-3 w-full rounded-xl border-accent/35 p-3">
-            <div className="flex items-center gap-1.5 text-[12px] font-medium text-accent-text">
-              <Sparkles className="h-3.5 w-3.5" />
-              {pomodoro.awaitingKind === 'work-done'
-                ? pomodoro.isExtensionBlock
-                  ? '顺延专注已结束，选择下一步'
-                  : '本轮番茄已完成（+1 🍅），选择下一步'
-                : '休息已结束，准备好开始专注了吗？'}
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-[12px] font-medium text-accent-text">
+                {pomodoro.isAlarmRinging ? (
+                  <BellRing className="h-3.5 w-3.5 animate-pulse" />
+                ) : (
+                  <Sparkles className="h-3.5 w-3.5" />
+                )}
+                <span>
+                  {pomodoro.awaitingKind === 'work-done'
+                    ? pomodoro.isExtensionBlock
+                      ? '顺延专注已结束，选择下一步'
+                      : '本轮番茄已完成（+1 🍅），选择下一步'
+                    : '休息已结束，准备好开始专注了吗？'}
+                </span>
+              </div>
+              {pomodoro.isAlarmRinging && (
+                <button
+                  type="button"
+                  onClick={pomodoro.silenceAlarm}
+                  className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md bg-warn/18 px-2 py-0.5 text-[11px] font-medium text-warn transition hover:bg-warn/28"
+                  title="停止循环响铃"
+                >
+                  <VolumeX className="h-3 w-3" />
+                  停止响铃
+                </button>
+              )}
             </div>
 
             <div className="mt-2.5 flex flex-wrap items-center gap-1.5">

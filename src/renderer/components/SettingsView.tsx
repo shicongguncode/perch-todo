@@ -29,11 +29,13 @@ import {
   THEME_PRESETS,
   type AppSettings,
   type OpenTriggerMode,
+  type PomodoroAlarmMode,
+  type SoundVolumeLevel,
   type ThemeId,
   type WallpaperThemePalette
 } from '@shared/types'
 import { normalizeMinutesInput, normalizeReminderOffsets } from '@shared/domain'
-import { playDueReminderChime } from '../utils/sound'
+import { playDueReminderChime, playMeditationAlarmChime } from '../utils/sound'
 import { TimePicker } from './TimePicker'
 
 interface SettingsViewProps {
@@ -756,13 +758,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <div className="flex items-center justify-between gap-2 border-t border-ink/[0.06] pt-3">
           <div className="flex items-center gap-2">
             <div>
-              <div className="text-[13px] font-medium text-ink/92">轻玻璃提示音</div>
-              <div className="mt-0.5 text-[11px] text-ink/48">到期与番茄到点播放合成提示音</div>
+              <div className="text-[13px] font-medium text-ink/92">提示音效</div>
+              <div className="mt-0.5 text-[11px] text-ink/48">到期提醒与番茄/休息到点播放合成提示音</div>
             </div>
             <button
               type="button"
-              onClick={playDueReminderChime}
-              title="试听提示音"
+              onClick={() =>
+                settings.pomodoroAlarmMode === 'alarm'
+                  ? playMeditationAlarmChime('break-done', settings.soundVolume)
+                  : playDueReminderChime(settings.soundVolume)
+              }
+              title="试听当前提示音"
               className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-md bg-ink/[0.07] text-accent-text transition hover:bg-accent/20"
             >
               <Volume2 className="h-3.5 w-3.5" />
@@ -772,6 +778,64 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             checked={settings.soundEnabled}
             onChange={(next) => void onUpdateSettings({ soundEnabled: next })}
           />
+        </div>
+
+        <div
+          className={clsx(
+            'space-y-3 border-t border-ink/[0.06] pt-3 transition-opacity',
+            !settings.soundEnabled && 'pointer-events-none opacity-45'
+          )}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="text-[12.5px] font-medium text-ink/90">到点响铃模式</div>
+              <div className="mt-0.5 text-[11px] text-ink/48">
+                持续闹钟每 3 秒柔和钟鸣（适合闭眼冥想/离桌，最长 60 秒）
+              </div>
+            </div>
+            <PerchSegmented<PomodoroAlarmMode>
+              value={settings.pomodoroAlarmMode}
+              onChange={(mode) => {
+                void onUpdateSettings({ pomodoroAlarmMode: mode })
+                if (settings.soundEnabled) {
+                  if (mode === 'alarm') {
+                    playMeditationAlarmChime('break-done', settings.soundVolume)
+                  } else {
+                    playDueReminderChime(settings.soundVolume)
+                  }
+                }
+              }}
+              options={[
+                { label: '轻柔单次', value: 'once' },
+                { label: '持续闹钟', value: 'alarm' }
+              ]}
+            />
+          </div>
+
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="text-[12.5px] font-medium text-ink/90">提示音量</div>
+              <div className="mt-0.5 text-[11px] text-ink/48">点击即可试听当前音量大小</div>
+            </div>
+            <PerchSegmented<SoundVolumeLevel>
+              value={settings.soundVolume}
+              onChange={(vol) => {
+                void onUpdateSettings({ soundVolume: vol })
+                if (settings.soundEnabled) {
+                  if (settings.pomodoroAlarmMode === 'alarm') {
+                    playMeditationAlarmChime('break-done', vol)
+                  } else {
+                    playDueReminderChime(vol)
+                  }
+                }
+              }}
+              options={[
+                { label: '低', value: 'low' },
+                { label: '中', value: 'medium' },
+                { label: '高', value: 'high' }
+              ]}
+            />
+          </div>
         </div>
 
         <div className="flex items-center justify-between gap-2 border-t border-ink/[0.06] pt-3">
