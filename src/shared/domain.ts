@@ -16,6 +16,7 @@ import {
   type OpenTriggerMode,
   type PomodoroAlarmMode,
   type Priority,
+  type SoundPresetId,
   type SoundVolumeLevel,
   type TodoItem
 } from './types'
@@ -800,6 +801,30 @@ export function normalizeSoundVolume(value: unknown): SoundVolumeLevel {
     return value
   }
   return 'medium'
+}
+
+/**
+ * 规范化内置柔和提示音色预设（旧配置无此字段时平滑回退到温润木琴）
+ */
+export function normalizeSoundPreset(value: unknown): SoundPresetId {
+  if (
+    value === 'marimba' ||
+    value === 'singing-bowl' ||
+    value === 'felt-piano' ||
+    value === 'water-drop'
+  ) {
+    return value
+  }
+  return 'marimba'
+}
+
+/**
+ * 持续闹钟前 3 声渐强唤醒增益倍率（第 1 声 45% -> 第 2 声 72% -> 第 3 声起 100%）
+ */
+export function computeAlarmProgressionMultiplier(strikeIndex: number): number {
+  if (!Number.isFinite(strikeIndex) || strikeIndex <= 0) return 0.45
+  if (strikeIndex === 1) return 0.72
+  return 1
 }
 
 export interface AutoHideGuardState {

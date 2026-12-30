@@ -5,6 +5,7 @@ import {
   clampOpacity,
   clampPomodoroMinutes,
   collectPastReminderKeys,
+  computeAlarmProgressionMultiplier,
   computeEffectiveCardAlpha,
   computeEffectiveSurfaceOpacity,
   computeFocusStats,
@@ -21,6 +22,7 @@ import {
   normalizeMinutesInput,
   normalizeOpenTriggerMode,
   normalizePomodoroAlarmMode,
+  normalizeSoundPreset,
   normalizeSoundVolume,
   normalizeTimeInput,
   resolveDateForSelectedTime,
@@ -30,7 +32,13 @@ import {
   sortActiveTodos,
   type AutoHideGuardState
 } from '../domain'
-import type { FocusSessionRecord, TodoItem } from '../types'
+import {
+  DEFAULT_SETTINGS,
+  POMODORO_ALARM_REPEAT_INTERVAL_MS,
+  SOUND_PRESETS,
+  type FocusSessionRecord,
+  type TodoItem
+} from '../types'
 
 function makeTodo(overrides: Partial<TodoItem> = {}): TodoItem {
   return {
@@ -583,7 +591,7 @@ describe('pomodoro custom duration helpers', () => {
     expect(computeEffectiveCardAlpha(0.3, false)).toBeLessThan(0.3)
   })
 
-  it('normalizes pomodoro alarm mode and sound volume safely', () => {
+  it('normalizes pomodoro alarm mode, sound volume, sound preset, and progressive alarm curve safely', () => {
     expect(normalizePomodoroAlarmMode('alarm')).toBe('alarm')
     expect(normalizePomodoroAlarmMode('once')).toBe('once')
     expect(normalizePomodoroAlarmMode('invalid')).toBe('once')
@@ -594,5 +602,28 @@ describe('pomodoro custom duration helpers', () => {
     expect(normalizeSoundVolume('high')).toBe('high')
     expect(normalizeSoundVolume('loud')).toBe('medium')
     expect(normalizeSoundVolume(null)).toBe('medium')
+
+    expect(SOUND_PRESETS.map((p) => p.id)).toEqual([
+      'marimba',
+      'singing-bowl',
+      'felt-piano',
+      'water-drop'
+    ])
+    expect(DEFAULT_SETTINGS.soundPreset).toBe('marimba')
+    expect(POMODORO_ALARM_REPEAT_INTERVAL_MS).toBe(4200)
+
+    expect(normalizeSoundPreset('marimba')).toBe('marimba')
+    expect(normalizeSoundPreset('singing-bowl')).toBe('singing-bowl')
+    expect(normalizeSoundPreset('felt-piano')).toBe('felt-piano')
+    expect(normalizeSoundPreset('water-drop')).toBe('water-drop')
+    expect(normalizeSoundPreset('glass')).toBe('marimba')
+    expect(normalizeSoundPreset(undefined)).toBe('marimba')
+    expect(normalizeSoundPreset(null)).toBe('marimba')
+
+    expect(computeAlarmProgressionMultiplier(-1)).toBe(0.45)
+    expect(computeAlarmProgressionMultiplier(0)).toBe(0.45)
+    expect(computeAlarmProgressionMultiplier(1)).toBe(0.72)
+    expect(computeAlarmProgressionMultiplier(2)).toBe(1)
+    expect(computeAlarmProgressionMultiplier(5)).toBe(1)
   })
 })

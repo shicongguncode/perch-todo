@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { computeAlarmProgressionMultiplier } from '@shared/domain'
 import {
   POMODORO_ALARM_MAX_DURATION_MS,
   POMODORO_ALARM_REPEAT_INTERVAL_MS,
@@ -96,11 +97,13 @@ export function usePomodoro({
   const alarmTimeoutRef = useRef<number | null>(null)
   const soundSettingsRef = useRef({
     soundEnabled: settings.soundEnabled,
+    soundPreset: settings.soundPreset,
     pomodoroAlarmMode: settings.pomodoroAlarmMode,
     soundVolume: settings.soundVolume
   })
   soundSettingsRef.current = {
     soundEnabled: settings.soundEnabled,
+    soundPreset: settings.soundPreset,
     pomodoroAlarmMode: settings.pomodoroAlarmMode,
     soundVolume: settings.soundVolume
   }
@@ -120,11 +123,17 @@ export function usePomodoro({
   const triggerCompletionSound = useCallback(
     (kind: 'work-done' | 'break-done') => {
       stopAlarmLoop()
-      const { soundEnabled, pomodoroAlarmMode, soundVolume } = soundSettingsRef.current
+      const { soundEnabled, soundPreset, pomodoroAlarmMode, soundVolume } = soundSettingsRef.current
       if (!soundEnabled) return
 
       if (pomodoroAlarmMode === 'alarm') {
-        playMeditationAlarmChime(kind, soundVolume)
+        let strikeIndex = 0
+        playMeditationAlarmChime(
+          kind,
+          soundVolume,
+          soundPreset,
+          computeAlarmProgressionMultiplier(strikeIndex)
+        )
         setIsAlarmRinging(true)
 
         alarmIntervalRef.current = window.setInterval(() => {
@@ -133,16 +142,22 @@ export function usePomodoro({
             stopAlarmLoop()
             return
           }
-          playMeditationAlarmChime(kind, latest.soundVolume)
+          strikeIndex += 1
+          playMeditationAlarmChime(
+            kind,
+            latest.soundVolume,
+            latest.soundPreset,
+            computeAlarmProgressionMultiplier(strikeIndex)
+          )
         }, POMODORO_ALARM_REPEAT_INTERVAL_MS)
 
         alarmTimeoutRef.current = window.setTimeout(() => {
           stopAlarmLoop()
         }, POMODORO_ALARM_MAX_DURATION_MS)
       } else if (kind === 'work-done') {
-        playPomodoroCompleteChime(soundVolume)
+        playPomodoroCompleteChime(soundVolume, soundPreset)
       } else {
-        playBreakCompleteChime(soundVolume)
+        playBreakCompleteChime(soundVolume, soundPreset)
       }
     },
     [stopAlarmLoop]

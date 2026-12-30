@@ -26,6 +26,7 @@ import {
   POMODORO_WORK_MAX_MINUTES,
   POMODORO_WORK_MIN_MINUTES,
   REMINDER_OFFSET_PRESETS,
+  SOUND_PRESETS,
   THEME_PRESETS,
   type AppSettings,
   type OpenTriggerMode,
@@ -35,7 +36,7 @@ import {
   type WallpaperThemePalette
 } from '@shared/types'
 import { normalizeMinutesInput, normalizeReminderOffsets } from '@shared/domain'
-import { playDueReminderChime, playMeditationAlarmChime } from '../utils/sound'
+import { previewSoundPreset, stopActivePreview } from '../utils/sound'
 import { TimePicker } from './TimePicker'
 
 interface SettingsViewProps {
@@ -764,9 +765,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <button
               type="button"
               onClick={() =>
-                settings.pomodoroAlarmMode === 'alarm'
-                  ? playMeditationAlarmChime('break-done', settings.soundVolume)
-                  : playDueReminderChime(settings.soundVolume)
+                previewSoundPreset(
+                  settings.soundPreset,
+                  settings.pomodoroAlarmMode,
+                  settings.soundVolume
+                )
               }
               title="试听当前提示音"
               className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-md bg-ink/[0.07] text-accent-text transition hover:bg-accent/20"
@@ -776,7 +779,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
           <PerchToggle
             checked={settings.soundEnabled}
-            onChange={(next) => void onUpdateSettings({ soundEnabled: next })}
+            onChange={(next) => {
+              if (!next) {
+                stopActivePreview()
+              }
+              void onUpdateSettings({ soundEnabled: next })
+            }}
           />
         </div>
 
@@ -786,11 +794,54 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             !settings.soundEnabled && 'pointer-events-none opacity-45'
           )}
         >
+          <div>
+            <div className="text-[12.5px] font-medium text-ink/90">提示音色</div>
+            <div className="mt-0.5 text-[11px] text-ink/48">
+              {SOUND_PRESETS.find((p) => p.id === settings.soundPreset)?.description ??
+                '点击即可切换音色并实时试听'}
+            </div>
+            <div className="mt-2 grid grid-cols-4 gap-1.5">
+              {SOUND_PRESETS.map((preset) => {
+                const active = settings.soundPreset === preset.id
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    title={preset.description}
+                    onClick={() => {
+                      if (!active) {
+                        void onUpdateSettings({ soundPreset: preset.id })
+                      }
+                      if (settings.soundEnabled) {
+                        previewSoundPreset(
+                          preset.id,
+                          settings.pomodoroAlarmMode,
+                          settings.soundVolume
+                        )
+                      }
+                    }}
+                    className={clsx(
+                      'relative cursor-pointer rounded-lg border px-2 py-1.5 text-center text-[11.5px] transition',
+                      active
+                        ? 'border-accent/55 bg-control-active font-medium text-ink'
+                        : 'border-ink/[0.09] bg-control text-ink/58 hover:text-ink/88'
+                    )}
+                  >
+                    <span>{preset.label}</span>
+                    {active && (
+                      <span className="absolute right-1/2 bottom-[2px] h-[2.5px] w-3.5 translate-x-1/2 rounded-full bg-accent" />
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
               <div className="text-[12.5px] font-medium text-ink/90">到点响铃模式</div>
               <div className="mt-0.5 text-[11px] text-ink/48">
-                持续闹钟每 3 秒柔和钟鸣（适合闭眼冥想/离桌，最长 60 秒）
+                持续闹钟前 3 声渐强唤醒、每 4.2 秒柔和轻鸣（适合闭眼冥想/离桌，最长 60 秒）
               </div>
             </div>
             <PerchSegmented<PomodoroAlarmMode>
@@ -798,11 +849,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               onChange={(mode) => {
                 void onUpdateSettings({ pomodoroAlarmMode: mode })
                 if (settings.soundEnabled) {
-                  if (mode === 'alarm') {
-                    playMeditationAlarmChime('break-done', settings.soundVolume)
-                  } else {
-                    playDueReminderChime(settings.soundVolume)
-                  }
+                  previewSoundPreset(settings.soundPreset, mode, settings.soundVolume)
                 }
               }}
               options={[
@@ -822,11 +869,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               onChange={(vol) => {
                 void onUpdateSettings({ soundVolume: vol })
                 if (settings.soundEnabled) {
-                  if (settings.pomodoroAlarmMode === 'alarm') {
-                    playMeditationAlarmChime('break-done', vol)
-                  } else {
-                    playDueReminderChime(vol)
-                  }
+                  previewSoundPreset(settings.soundPreset, settings.pomodoroAlarmMode, vol)
                 }
               }}
               options={[

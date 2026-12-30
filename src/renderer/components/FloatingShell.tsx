@@ -217,7 +217,7 @@ export const FloatingShell: React.FC = () => {
         return [payload, ...prev]
       })
       if (settingsRef.current.soundEnabled) {
-        playDueReminderChime(settingsRef.current.soundVolume)
+        playDueReminderChime(settingsRef.current.soundVolume, settingsRef.current.soundPreset)
       }
     })
 

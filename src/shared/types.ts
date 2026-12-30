@@ -2,6 +2,36 @@ export type Priority = 'high' | 'medium' | 'normal'
 export type OpenTriggerMode = 'hover' | 'click'
 export type PomodoroAlarmMode = 'once' | 'alarm'
 export type SoundVolumeLevel = 'low' | 'medium' | 'high'
+export type SoundPresetId = 'marimba' | 'singing-bowl' | 'felt-piano' | 'water-drop'
+
+export interface SoundPresetMeta {
+  id: SoundPresetId
+  label: string
+  description: string
+}
+
+export const SOUND_PRESETS: readonly SoundPresetMeta[] = [
+  {
+    id: 'marimba',
+    label: '温润木琴',
+    description: '玫瑰木中音软槌轻敲，清晰温暖最百搭'
+  },
+  {
+    id: 'singing-bowl',
+    label: '冥想颂钵',
+    description: '暖低频铜钵自然共鸣，闭眼冥想最治愈'
+  },
+  {
+    id: 'felt-piano',
+    label: '毛毡电钢',
+    description: '弱音毛毡和弦绵软舒展，戴耳机毫无棱角'
+  },
+  {
+    id: 'water-drop',
+    label: '空灵水滴',
+    description: '圆润拇指琴与水滴轻响，短促轻盈不打扰'
+  }
+] as const
 export type ThemeId =
   | 'wallpaper'
   | 'glass'
@@ -144,7 +174,7 @@ export const POMODORO_SHORT_BREAK_MIN_MINUTES = 1
 export const POMODORO_SHORT_BREAK_MAX_MINUTES = 60
 export const POMODORO_LONG_BREAK_MIN_MINUTES = 1
 export const POMODORO_LONG_BREAK_MAX_MINUTES = 90
-export const POMODORO_ALARM_REPEAT_INTERVAL_MS = 3200
+export const POMODORO_ALARM_REPEAT_INTERVAL_MS = 4200
 export const POMODORO_ALARM_MAX_DURATION_MS = 60_000
 
 export interface ReminderOffsetPreset {
@@ -231,6 +261,7 @@ export interface AppSettings {
   defaultReminderOffsets: number[] // 新建带截止日期任务的默认提醒提前量，默认 [15]
   reminderAdvanceMinutes: number // 旧版兼容字段（仅作迁移回退）
   soundEnabled: boolean // 默认 true
+  soundPreset: SoundPresetId // 内置柔和提示音色预设，默认 'marimba'
   pomodoroAlarmMode: PomodoroAlarmMode // 'once' 轻柔单次 | 'alarm' 持续循环闹钟（适合闭眼冥想/离桌），默认 'once'
   soundVolume: SoundVolumeLevel // 'low' | 'medium' | 'high'，默认 'medium'
   systemNotificationEnabled: boolean // 默认 true
@@ -353,6 +384,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   defaultReminderOffsets: [15],
   reminderAdvanceMinutes: 15,
   soundEnabled: true,
+  soundPreset: 'marimba',
   pomodoroAlarmMode: 'once',
   soundVolume: 'medium',
   systemNotificationEnabled: true

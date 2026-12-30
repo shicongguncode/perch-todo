@@ -13,6 +13,7 @@ import {
   normalizeOpenTriggerMode,
   normalizePomodoroAlarmMode,
   normalizeReminderOffsets,
+  normalizeSoundPreset,
   normalizeSoundVolume,
   settleFocusSession
 } from '../shared/domain'
@@ -114,6 +115,7 @@ function sanitizeSettings(raw: unknown): AppSettings {
         : DEFAULT_SETTINGS.reminderAdvanceMinutes,
     soundEnabled:
       typeof obj.soundEnabled === 'boolean' ? obj.soundEnabled : DEFAULT_SETTINGS.soundEnabled,
+    soundPreset: normalizeSoundPreset(obj.soundPreset),
     pomodoroAlarmMode: normalizePomodoroAlarmMode(obj.pomodoroAlarmMode),
     soundVolume: normalizeSoundVolume(obj.soundVolume),
     systemNotificationEnabled:
