@@ -1,0 +1,127 @@
+name: Release Windows Portable
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Run unit tests
+        run: pnpm test
+
+      - name: Build Windows portable package
+        run: pnpm build:portable
+
+      - name: Package portable zip
+        id: pack
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            $env:GITHUB_REF_NAME
+          } else {
+            "dev-$($env:GITHUB_SHA.Substring(0, 7))"
+          }
+
+          $unpackedDir = Join-Path $PWD 'release\win-unpacked'
+          $exePath = Join-Path $unpackedDir 'PerchTodo.exe'
+          if (-not (Test-Path $exePath)) {
+            throw "Expected executable not found: $exePath"
+          }
+
+          $stageRoot = Join-Path $PWD 'release\stage'
+          $stageAppDir = Join-Path $stageRoot 'PerchTodo'
+          if (Test-Path $stageRoot) {
+            Remove-Item -Path $stageRoot -Recurse -Force
+          }
+          New-Item -ItemType Directory -Path $stageAppDir -Force | Out-Null
+          Copy-Item -Path (Join-Path $unpackedDir '*') -Destination $stageAppDir -Recurse -Force
+
+          # 确保压缩包内不含任何运行态 data/ 目录
+          $stageDataDir = Join-Path $stageAppDir 'data'
+          if (Test-Path $stageDataDir) {
+            Remove-Item -Path $stageDataDir -Recurse -Force
+          }
+
+          $zipName = "PerchTodo-$version-win-x64.zip"
+          $zipPath = Join-Path $PWD "release\$zipName"
+          if (Test-Path $zipPath) {
+            Remove-Item -Path $zipPath -Force
+          }
+
+          if (Get-Command 7z -ErrorAction SilentlyContinue) {
+            & 7z a -tzip -mx=5 $zipPath $stageAppDir | Out-Null
+            if ($LASTEXITCODE -ne 0) {
+              throw "7z compression failed with exit code $LASTEXITCODE"
+            }
+          } else {
+            Compress-Archive -Path $stageAppDir -DestinationPath $zipPath -CompressionLevel Optimal
+          }
+
+          $sizeMb = [Math]::Round((Get-Item $zipPath).Length / 1MB, 2)
+          Write-Host "Packaged $zipName ($sizeMb MB)"
+          "zip_name=$zipName" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          "zip_path=$zipPath" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+
+      - name: Upload workflow artifact (manual run)
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: PerchTodo-win-x64
+          path: ${{ steps.pack.outputs.zip_path }}
+          retention-days: 7
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.ref_name }}
+          ZIP_PATH: ${{ steps.pack.outputs.zip_path }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          & gh release view $env:TAG_NAME --repo $env:GITHUB_REPOSITORY *> $null
+          $releaseExists = ($LASTEXITCODE -eq 0)
+          if ($releaseExists) {
+            & gh release upload $env:TAG_NAME $env:ZIP_PATH --repo $env:GITHUB_REPOSITORY --clobber
+            if ($LASTEXITCODE -ne 0) {
+              throw "gh release upload failed with exit code $LASTEXITCODE"
+            }
+          } else {
+            & gh release create $env:TAG_NAME $env:ZIP_PATH `
+              --repo $env:GITHUB_REPOSITORY `
+              --title "PerchTodo $env:TAG_NAME" `
+              --generate-notes
+            if ($LASTEXITCODE -ne 0) {
+              throw "gh release create failed with exit code $LASTEXITCODE"
+            }
+          }

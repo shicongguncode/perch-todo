@@ -44,6 +44,17 @@ pnpm build:portable
 
 > `pnpm build:portable` 会在重新打包前自动备份并还原 `release/win-unpacked/data/` 中的用户数据。
 
+## 自动打包发版（GitHub Actions）
+
+仓库已配置 [.github/workflows/release.yml](.github/workflows/release.yml)。每次推送 `v*` 版本标签后，GitHub 云端会自动执行类型检查、单元测试、打包 Windows 绿色版 `.zip` 并发布到 **Releases**：
+
+```powershell
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+也可在 GitHub 仓库的 **Actions → Release Windows Portable → Run workflow** 手动触发一次云端构建（产物会作为临时 Artifact 保留 7 天）。
+
 ## 跨电脑迁移数据
 
 - 所有待办、专注统计与设置均保存在 `PerchTodo.exe` 同级的 `data/store.json`。
