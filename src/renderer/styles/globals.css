@@ -1,0 +1,492 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-accent: var(--perch-accent);
+  --color-accent-text: var(--perch-accent-text);
+  --color-accent-fg: var(--perch-accent-fg);
+  --color-ink: var(--perch-ink-color);
+  --color-control: var(--perch-control-bg);
+  --color-control-active: var(--perch-control-active-bg);
+  --color-popover: var(--perch-popover-bg);
+  --color-popover-inset: var(--perch-popover-inset-bg);
+  --color-danger: var(--perch-danger);
+  --color-warn: var(--perch-warn);
+  --color-success: var(--perch-success);
+}
+
+:root {
+  color-scheme: dark;
+  /* 默认：石墨（观感等效不透明度仅作用于背景表面，默认 85% 映射至 94.2%） */
+  --perch-surface-alpha: 94.2%;
+  --perch-capsule-alpha: 94.2%;
+  --perch-card-alpha: 54.6%;
+  --perch-accent: #25d0e6;
+  --perch-accent-text: #25d0e6;
+  --perch-accent-fg: #14161b;
+  --perch-ink-color: #ffffff;
+  --perch-text-base: #f3f4f6;
+
+  --perch-surface-top: #2e2f34;
+  --perch-surface-mid: #33343a;
+  --perch-surface-bottom: #393a41;
+  --perch-surface-border: rgba(255, 255, 255, 0.12);
+  --perch-surface-inset: rgba(255, 255, 255, 0.085);
+  --perch-surface-shadow:
+    inset 0 1px 0 var(--perch-surface-inset),
+    0 10px 20px -6px rgba(0, 0, 0, 0.5),
+    0 3px 10px -2px rgba(0, 0, 0, 0.3);
+
+  --perch-capsule-top: #2e2f34;
+  --perch-capsule-bottom: #37383f;
+  --perch-capsule-border: rgba(255, 255, 255, 0.14);
+  --perch-capsule-inset: rgba(255, 255, 255, 0.095);
+  --perch-capsule-shadow:
+    inset 0 1px 0 var(--perch-capsule-inset),
+    0 1px 3px rgba(0, 0, 0, 0.22),
+    0 2px 4px -1px rgba(0, 0, 0, 0.14);
+
+  /* 子卡片采用提亮一档的主题色遮罩，随主面板不透明度联动以压制后方文字穿透 */
+  --perch-card-surface: #40424b;
+  --perch-card-border: rgba(255, 255, 255, 0.085);
+  --perch-card-inset: rgba(255, 255, 255, 0.045);
+
+  --perch-control-bg: rgba(0, 0, 0, 0.24);
+  --perch-control-active-bg: rgba(255, 255, 255, 0.14);
+  --perch-popover-bg: color-mix(in srgb, var(--perch-surface-mid) 96%, transparent);
+  --perch-popover-inset-bg: color-mix(in srgb, var(--perch-surface-top) 94%, transparent);
+  --perch-popover-border: rgba(255, 255, 255, 0.12);
+  --perch-popover-shadow: 0 16px 40px rgba(0, 0, 0, 0.62);
+  --perch-toast-bg: color-mix(in srgb, var(--perch-surface-top) 96%, transparent);
+  --perch-select-option-bg: var(--perch-surface-mid);
+
+  --perch-input-bg: rgba(255, 255, 255, 0.065);
+  --perch-input-focus-bg: rgba(255, 255, 255, 0.085);
+  --perch-input-border: rgba(255, 255, 255, 0.09);
+  --perch-subpanel-bg: rgba(0, 0, 0, 0.14);
+
+  --perch-scroll-thumb: rgba(255, 255, 255, 0.16);
+  --perch-scroll-thumb-hover: rgba(255, 255, 255, 0.28);
+
+  --perch-slider-track: rgba(255, 255, 255, 0.16);
+  --perch-slider-disabled: rgba(255, 255, 255, 0.25);
+  --perch-slider-thumb-border: var(--perch-surface-bottom);
+  --perch-ring-track: rgba(255, 255, 255, 0.08);
+
+  --perch-toggle-off-bg: rgba(255, 255, 255, 0.18);
+  --perch-toggle-off-knob: rgba(255, 255, 255, 0.78);
+  --perch-active-dot-bg: #ffffff;
+  --perch-active-dot-shadow:
+    0 0 6px rgba(255, 255, 255, 0.9),
+    0 0 12px rgba(255, 255, 255, 0.45);
+
+  --perch-danger: #fb7185;
+  --perch-warn: #fbbf24;
+  --perch-success: #34d399;
+}
+
+/* 玻璃：实色冷灰蓝基底 + 玻璃亮边高光（由滑块统一控制透明度，避免双重 alpha 叠加） */
+:root[data-theme='glass'] {
+  --perch-accent: #2be4ea;
+  --perch-accent-text: #2be4ea;
+  --perch-surface-top: #3a4150;
+  --perch-surface-mid: #2f3543;
+  --perch-surface-bottom: #373e4e;
+  --perch-surface-border: rgba(255, 255, 255, 0.24);
+  --perch-surface-inset: rgba(255, 255, 255, 0.28);
+  --perch-capsule-top: #3a4150;
+  --perch-capsule-bottom: #2f3543;
+  --perch-capsule-border: rgba(255, 255, 255, 0.26);
+  --perch-capsule-inset: rgba(255, 255, 255, 0.28);
+  --perch-card-surface: #434b5c;
+  --perch-card-border: rgba(255, 255, 255, 0.14);
+  --perch-card-inset: rgba(255, 255, 255, 0.1);
+  --perch-control-bg: rgba(14, 17, 24, 0.36);
+  --perch-control-active-bg: rgba(255, 255, 255, 0.17);
+  --perch-popover-bg: rgba(34, 39, 51, 0.95);
+  --perch-popover-inset-bg: rgba(24, 28, 38, 0.9);
+  --perch-popover-border: rgba(255, 255, 255, 0.22);
+  --perch-toast-bg: rgba(30, 35, 46, 0.95);
+  --perch-select-option-bg: #2f3543;
+  --perch-slider-thumb-border: #373e4e;
+}
+
+/* 黑白：极简纯黑白单色系，无彩色干扰 */
+:root[data-theme='monochrome'] {
+  --perch-accent: #e5e5ea;
+  --perch-accent-text: #e5e5ea;
+  --perch-accent-fg: #18181a;
+  --perch-surface-top: #27262a;
+  --perch-surface-mid: #2c2b2f;
+  --perch-surface-bottom: #323136;
+  --perch-capsule-top: #27262a;
+  --perch-capsule-bottom: #302f34;
+  --perch-card-surface: #39383e;
+}
+
+/* 黑色：高对比极黑基底 + 青色强调 */
+:root[data-theme='black'] {
+  --perch-accent: #2be4ea;
+  --perch-accent-text: #2be4ea;
+  --perch-surface-top: #101013;
+  --perch-surface-mid: #141418;
+  --perch-surface-bottom: #191a1f;
+  --perch-surface-border: rgba(255, 255, 255, 0.12);
+  --perch-capsule-top: #101013;
+  --perch-capsule-bottom: #17181d;
+  --perch-card-surface: #212229;
+  --perch-card-border: rgba(255, 255, 255, 0.085);
+}
+
+/* 浅色：完整亮色适配（浅灰白基底 + 半透纯白卡片 + 深墨水字 + 高对比青色） */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --perch-accent: #14c3da;
+  --perch-accent-text: #0891b2;
+  --perch-accent-fg: #0b1920;
+  --perch-ink-color: #141820;
+  --perch-text-base: #141820;
+
+  --perch-surface-top: #eff1f5;
+  --perch-surface-mid: #e6e9f0;
+  --perch-surface-bottom: #dde1ea;
+  --perch-surface-border: rgba(15, 23, 42, 0.13);
+  --perch-surface-inset: rgba(255, 255, 255, 0.9);
+  --perch-surface-shadow:
+    inset 0 1px 0 var(--perch-surface-inset),
+    0 10px 22px -6px rgba(15, 23, 42, 0.22),
+    0 3px 10px -2px rgba(15, 23, 42, 0.12);
+
+  --perch-capsule-top: #f3f5f9;
+  --perch-capsule-bottom: #e3e7f0;
+  --perch-capsule-border: rgba(15, 23, 42, 0.14);
+  --perch-capsule-inset: rgba(255, 255, 255, 0.95);
+  --perch-capsule-shadow:
+    inset 0 1px 0 var(--perch-capsule-inset),
+    0 1px 3px rgba(15, 23, 42, 0.1),
+    0 2px 4px -1px rgba(15, 23, 42, 0.06);
+
+  --perch-card-surface: #ffffff;
+  --perch-card-border: rgba(15, 23, 42, 0.085);
+  --perch-card-inset: rgba(255, 255, 255, 0.85);
+
+  --perch-control-bg: rgba(15, 23, 42, 0.075);
+  --perch-control-active-bg: rgba(255, 255, 255, 0.92);
+  --perch-popover-bg: rgba(255, 255, 255, 0.97);
+  --perch-popover-inset-bg: #f1f4f8;
+  --perch-popover-border: rgba(15, 23, 42, 0.12);
+  --perch-popover-shadow: 0 14px 36px rgba(15, 23, 42, 0.18);
+  --perch-toast-bg: rgba(255, 255, 255, 0.97);
+  --perch-select-option-bg: #ffffff;
+
+  --perch-input-bg: rgba(255, 255, 255, 0.72);
+  --perch-input-focus-bg: rgba(255, 255, 255, 0.95);
+  --perch-input-border: rgba(15, 23, 42, 0.1);
+  --perch-subpanel-bg: rgba(15, 23, 42, 0.035);
+
+  --perch-scroll-thumb: rgba(15, 23, 42, 0.18);
+  --perch-scroll-thumb-hover: rgba(15, 23, 42, 0.32);
+
+  --perch-slider-track: rgba(15, 23, 42, 0.14);
+  --perch-slider-disabled: rgba(15, 23, 42, 0.24);
+  --perch-slider-thumb-border: #ffffff;
+  --perch-ring-track: rgba(15, 23, 42, 0.085);
+
+  --perch-toggle-off-bg: rgba(15, 23, 42, 0.18);
+  --perch-toggle-off-knob: #ffffff;
+  --perch-active-dot-bg: #141820;
+  --perch-active-dot-shadow: 0 0 6px rgba(20, 24, 32, 0.32);
+
+  --perch-danger: #dc2626;
+  --perch-warn: #b45309;
+  --perch-success: #059669;
+}
+
+/* 海洋：对齐 PixelPerch 海洋色卡 + 提亮半档适配高遮挡观感 */
+:root[data-theme='ocean'] {
+  --perch-accent: #66ccff;
+  --perch-accent-text: #66ccff;
+  --perch-accent-fg: #0d1824;
+  --perch-surface-top: #1d3347;
+  --perch-surface-mid: #223a52;
+  --perch-surface-bottom: #28435e;
+  --perch-capsule-top: #1d3347;
+  --perch-capsule-bottom: #254059;
+  --perch-card-surface: #2d4b69;
+}
+
+/* 森林：对齐 PixelPerch 森林色卡 + 薄荷绿强调 #83E3A2 */
+:root[data-theme='forest'] {
+  --perch-accent: #83e3a2;
+  --perch-accent-text: #83e3a2;
+  --perch-accent-fg: #0f1d14;
+  --perch-surface-top: #21372a;
+  --perch-surface-mid: #263f31;
+  --perch-surface-bottom: #2c4939;
+  --perch-capsule-top: #21372a;
+  --perch-capsule-bottom: #2a4536;
+  --perch-card-surface: #31523f;
+}
+
+/* 日落：对齐 PixelPerch 日落色卡 + 暖橙强调 #FFA56E */
+:root[data-theme='sunset'] {
+  --perch-accent: #ffa56e;
+  --perch-accent-text: #ffa56e;
+  --perch-accent-fg: #21120b;
+  --perch-surface-top: #412724;
+  --perch-surface-mid: #492c28;
+  --perch-surface-bottom: #52322d;
+  --perch-capsule-top: #412724;
+  --perch-capsule-bottom: #4e2f2b;
+  --perch-card-surface: #5b3832;
+}
+
+/* 玫瑰：对齐 PixelPerch 玫瑰色卡 + 玫粉强调 #FF98C8 */
+:root[data-theme='rose'] {
+  --perch-accent: #ff98c8;
+  --perch-accent-text: #ff98c8;
+  --perch-accent-fg: #230f1b;
+  --perch-surface-top: #402435;
+  --perch-surface-mid: #48293c;
+  --perch-surface-bottom: #512e43;
+  --perch-capsule-top: #402435;
+  --perch-capsule-bottom: #4d2c40;
+  --perch-card-surface: #5a344b;
+}
+
+/* 紫罗兰：对齐 PixelPerch 紫罗兰亮底观感（提亮半档适配无模糊高遮挡）+ 薰衣草紫强调 #BEA6FF */
+:root[data-theme='violet'] {
+  --perch-accent: #bea6ff;
+  --perch-accent-text: #bea6ff;
+  --perch-accent-fg: #1b142c;
+  --perch-surface-top: #352b4d;
+  --perch-surface-mid: #3a2f54;
+  --perch-surface-bottom: #40345c;
+  --perch-capsule-top: #352b4d;
+  --perch-capsule-bottom: #3d3157;
+  --perch-card-surface: #483b66;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  overflow: hidden;
+  user-select: none;
+  font-family:
+    'Segoe UI Variable Text',
+    'Segoe UI',
+    'Microsoft YaHei UI',
+    'PingFang SC',
+    system-ui,
+    -apple-system,
+    sans-serif;
+  color: var(--perch-text-base);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* PixelPerch 主浮层表面（背景透明度独立控制，不淡化文字与图标；阴影严格落在窗口留白内） */
+.perch-surface {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--perch-surface-top) var(--perch-surface-alpha), transparent) 0%,
+    color-mix(in srgb, var(--perch-surface-mid) var(--perch-surface-alpha), transparent) 62%,
+    color-mix(in srgb, var(--perch-surface-bottom) var(--perch-surface-alpha), transparent) 100%
+  );
+  border: 1px solid var(--perch-surface-border);
+  box-shadow: var(--perch-surface-shadow);
+  transition:
+    background 200ms ease,
+    border-color 200ms ease;
+}
+
+/* 顶部迷你胶囊表面（支持「收起时不透明」独立控制） */
+.perch-capsule {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--perch-capsule-top) var(--perch-capsule-alpha), transparent) 0%,
+    color-mix(in srgb, var(--perch-capsule-bottom) var(--perch-capsule-alpha), transparent) 100%
+  );
+  border: 1px solid var(--perch-capsule-border);
+  box-shadow: var(--perch-capsule-shadow);
+  transition:
+    background 200ms ease,
+    border-color 200ms ease;
+}
+
+/* 设置页与统计页子卡片（单层 color-mix 主题色遮罩，联动主表面透明度且压制后方透字） */
+.perch-card {
+  background: color-mix(in srgb, var(--perch-card-surface) var(--perch-card-alpha), transparent);
+  border: 1px solid var(--perch-card-border);
+  box-shadow: inset 0 1px 0 var(--perch-card-inset);
+  transition:
+    background 180ms ease,
+    border-color 180ms ease;
+}
+
+/* 独立 Portal 浮层（时间选择器、提醒选择器） */
+.perch-popover {
+  background: var(--perch-popover-bg);
+  border: 1px solid var(--perch-popover-border);
+  box-shadow: var(--perch-popover-shadow);
+}
+
+/* 底部 Toast 胶囊 */
+.perch-toast {
+  background: var(--perch-toast-bg);
+  border: 1px solid var(--perch-popover-border);
+  color: var(--perch-text-base);
+}
+
+/* PixelPerch 凹陷胶囊输入框 */
+.perch-input-shell {
+  background: var(--perch-input-bg);
+  border: 1px solid var(--perch-input-border);
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.perch-input-shell:focus-within {
+  background: var(--perch-input-focus-bg);
+  border-color: color-mix(in srgb, var(--perch-accent) 48%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--perch-accent) 12%, transparent);
+}
+
+.perch-subpanel {
+  background: var(--perch-subpanel-bg);
+}
+
+/* 丝滑极简滚动条 */
+.perch-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--perch-scroll-thumb) transparent;
+}
+
+.perch-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.perch-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.perch-scroll::-webkit-scrollbar-thumb {
+  background: var(--perch-scroll-thumb);
+  border-radius: 9999px;
+}
+
+.perch-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--perch-scroll-thumb-hover);
+}
+
+/* 导航激活点发光 */
+.perch-active-dot {
+  background: var(--perch-active-dot-bg);
+  box-shadow: var(--perch-active-dot-shadow);
+}
+
+/* 弹性展开动画 */
+@keyframes perch-panel-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-perch-panel {
+  animation: perch-panel-enter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 提醒呼吸边框 */
+@keyframes perch-breathe-alert {
+  0%,
+  100% {
+    border-color: rgba(245, 158, 11, 0.5);
+    box-shadow:
+      inset 0 1px 0 var(--perch-surface-inset),
+      0 10px 26px rgba(0, 0, 0, 0.42),
+      0 0 16px rgba(245, 158, 11, 0.22);
+  }
+  50% {
+    border-color: color-mix(in srgb, var(--perch-accent) 85%, transparent);
+    box-shadow:
+      inset 0 1px 0 var(--perch-surface-inset),
+      0 10px 26px rgba(0, 0, 0, 0.42),
+      0 0 22px color-mix(in srgb, var(--perch-accent) 34%, transparent);
+  }
+}
+
+.animate-perch-alert {
+  animation: perch-breathe-alert 2.2s ease-in-out infinite;
+}
+
+/* 完成划线沉底过渡 */
+@keyframes perch-complete-strike {
+  0% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  55% {
+    opacity: 0.72;
+    transform: translateY(1px);
+  }
+  100% {
+    opacity: 0.25;
+    transform: translateY(8px);
+  }
+}
+
+.animate-perch-completing {
+  animation: perch-complete-strike 300ms ease-out forwards;
+}
+
+/* 适配明暗主题的日期原生图标 */
+input[type='date']::-webkit-calendar-picker-indicator {
+  filter: invert(0.85) opacity(0.75);
+  cursor: pointer;
+}
+
+:root[data-theme='light'] input[type='date']::-webkit-calendar-picker-indicator {
+  filter: opacity(0.65);
+}
+
+input[type='range'].perch-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--perch-slider-track);
+  outline: none;
+}
+
+input[type='range'].perch-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 9999px;
+  background: var(--perch-accent);
+  border: 3px solid var(--perch-slider-thumb-border);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--perch-accent) 45%, transparent);
+  cursor: pointer;
+}
+
+input[type='range'].perch-slider:disabled {
+  cursor: not-allowed;
+}
+
+input[type='range'].perch-slider:disabled::-webkit-slider-thumb {
+  cursor: not-allowed;
+  background: var(--perch-slider-disabled);
+  box-shadow: none;
+}

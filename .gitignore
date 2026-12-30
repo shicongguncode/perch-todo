@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Build & packaging outputs
+out/
+dist/
+release/
+
+# Local runtime & user data
+data/
+
+# TypeScript incremental cache
+*.tsbuildinfo
+
+# Logs & OS junk
+*.log
+npm-debug.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db
